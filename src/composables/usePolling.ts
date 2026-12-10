@@ -65,11 +65,13 @@ export function usePolling(
     try {
       await fn()
     } catch (e) {
+      // e是执行fn()时抛出的异常，若是限流异常则层层上抛进入退避期，其他异常不再上抛，由fn内部处理
       if (isRateLimitError(e)) enterBackoff()
       // 其余错误由 fn 内部落到分段错误态，这里不再上抛
     }
   }
 
+  // 限流避退：遇到异常情况先暂停定时器轮询，然后设置一个60s计时器，60s后恢复
   let rateLimitToasted = false
   function enterBackoff() {
     pause()
