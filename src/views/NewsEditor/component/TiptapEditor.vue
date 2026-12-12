@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, onBeforeUnmount, computed, type Component } from 'vue'
-import { useEditor, EditorContent } from '@tiptap/vue-3'
-import { NIcon, NSpin } from 'naive-ui'
+import { ref, watch, nextTick, onBeforeUnmount, computed, useId, type Component } from 'vue'
+import { getMarkRange, getMarkType } from '@tiptap/core'
+import { useEditor, EditorContent, type Editor } from '@tiptap/vue-3'
+import { NButton, NIcon, NInput, NSpin, type InputInst } from 'naive-ui'
 import { Video as VideoExtension } from './extensions/Video'
 import type { ArticleContent } from '@/types/content'
 import { tiptapToBlocks } from '@/utils/content/tiptapToBlocks'
 import { blocksToTiptap } from '@/utils/content/blocksToTiptap'
 import StarterKit from '@tiptap/starter-kit'
 import { Image } from './extensions/Image'
-import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import {
   Bold,
@@ -49,18 +49,25 @@ const videoFileInputRef = ref<HTMLInputElement | null>(null)
 const isUploadingVideo = ref(false)
 const uploadError = ref('')
 
+const linkEditorId = useId()
+const linkTextInputRef = ref<InputInst | null>(null)
+const isLinkEditorOpen = ref(false)
+const hasExistingLink = ref(false)
+const linkText = ref('')
+const linkHref = ref('')
+const linkError = ref('')
+
 // 编辑器内部是 ProseMirror 文档树，props.modelValue 是块级 JSON（ArticleContent）：
 // 初始化时经 blocksToTiptap 转成文档树；文档树变化时 onUpdate 经 tiptapToBlocks 通知父组件；
 // 父组件更新 modelValue 时，watch 再经 blocksToTiptap 解析回文档树。
 const editor = useEditor({
   content: blocksToTiptap(props.modelValue),
   extensions: [
-    StarterKit,
-    Image,
     // 链接在编辑态不可点击跳转；样式交由 .news-prose 作用域控制
-    Link.configure({
-      openOnClick: false,
+    StarterKit.configure({
+      link: { openOnClick: false },
     }),
+    Image,
     Placeholder.configure({
       placeholder: '请输入新闻正文...',
     }),
@@ -82,6 +89,9 @@ const editor = useEditor({
         isComposing.value = false
       },
     },
+  },
+  onFocus: () => {
+    isLinkEditorOpen.value = false
   },
   // onUpdate的作用是通知父元素更新props
   onUpdate: () => {
@@ -205,7 +215,7 @@ const toolbarGroups = computed<ToolbarItem[][]>(() => [
       icon: LinkIcon,
       title: '链接',
       isActive: () => editor.value?.isActive('link') ?? false,
-      run: () => addLink(),
+      run: () => toggleLinkEditor(),
     },
     {
       key: 'image',
@@ -271,15 +281,70 @@ const handleImageUpload = async (event: Event) => {
   }
 }
 
-const addLink = () => {
-  const previousUrl = editor.value?.getAttributes('link').href
-  const url = window.prompt('请输入链接地址', previousUrl)
-  if (url === null) return
-  if (url === '') {
-    editor.value?.chain().focus().extendMarkRange('link').unsetLink().run()
+const closeLinkEditor = () => {
+  isLinkEditorOpen.value = false
+  editor.value?.commands.focus(undefined, { scrollIntoView: false })
+}
+
+const getLinkSelection = ({ state }: Editor) => {
+  const { from, to, $from } = state.selection
+  const linkMark = getMarkType('link', state.schema)
+  const range = getMarkRange($from, linkMark)
+  if (range && range.from <= from && range.to >= to) {
+    const marks = state.doc.resolve(range.from).nodeAfter?.marks ?? []
+    return { ...range, href: linkMark.isInSet(marks)?.attrs.href ?? '' }
+  }
+  return { from, to, href: '' }
+}
+
+const toggleLinkEditor = async () => {
+  if (isLinkEditorOpen.value) {
+    closeLinkEditor()
     return
   }
-  editor.value?.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+
+  const currentEditor = editor.value
+  if (!currentEditor) return
+
+  const { from, to, href } = getLinkSelection(currentEditor)
+  linkText.value = currentEditor.state.doc.textBetween(from, to, ' ')
+  linkHref.value = href
+  hasExistingLink.value = Boolean(href)
+  linkError.value = ''
+  isLinkEditorOpen.value = true
+  await nextTick()
+  linkTextInputRef.value?.focus()
+}
+
+const applyLink = () => {
+  const currentEditor = editor.value
+  const text = linkText.value
+  const href = linkHref.value.trim()
+  if (!currentEditor || !text.trim() || !href) return
+
+  if (!currentEditor.can().setLink({ href })) {
+    linkError.value = '请输入有效的链接地址'
+    return
+  }
+
+  const { state } = currentEditor
+  const { from, to } = getLinkSelection(currentEditor)
+  if (text === state.doc.textBetween(from, to, ' ')) {
+    currentEditor.chain().extendMarkRange('link').setLink({ href }).run()
+  } else {
+    const start = state.doc.resolve(from)
+    const marks = from === to
+      ? state.storedMarks ?? start.marks()
+      : start.marksAcross(state.doc.resolve(to)) ?? []
+    const linkedText = state.schema.text(text, state.schema.mark('link', { href }).addToSet(marks))
+    if (!currentEditor.commands.insertContentAt({ from, to }, linkedText.toJSON())) return
+  }
+  closeLinkEditor()
+}
+
+const removeLink = () => {
+  editor.value?.chain().extendMarkRange('link').unsetLink().run()
+  closeLinkEditor()
 }
 
 const addVideo = () => {
@@ -327,6 +392,8 @@ const handleVideoUpload = async (event: Event) => {
           :class="{ 'is-active': item.isActive() }"
           :title="item.title"
           :disabled="item.disabled?.()"
+          :aria-expanded="item.key === 'link' ? isLinkEditorOpen : undefined"
+          :aria-controls="item.key === 'link' && isLinkEditorOpen ? linkEditorId : undefined"
           @click="item.run()"
         >
           <n-icon :component="item.icon" :size="16" />
@@ -337,6 +404,49 @@ const handleVideoUpload = async (event: Event) => {
         <n-spin v-if="isUploadingImage || isUploadingVideo" />
       </span>
     </div>
+
+    <form
+      v-if="isLinkEditorOpen"
+      :id="linkEditorId"
+      class="tiptap-editor__link-editor"
+      @submit.prevent="applyLink"
+      @keydown.esc.stop.prevent="closeLinkEditor"
+    >
+      <div class="tiptap-editor__link-field">
+        <label class="tiptap-editor__link-label" :for="`${linkEditorId}-text`">显示文字</label>
+        <n-input
+          ref="linkTextInputRef"
+          v-model:value="linkText"
+          size="small"
+          :input-props="{ id: `${linkEditorId}-text` }"
+        />
+      </div>
+      <div class="tiptap-editor__link-field">
+        <label class="tiptap-editor__link-label" :for="`${linkEditorId}-href`">链接地址</label>
+        <n-input
+          v-model:value="linkHref"
+          size="small"
+          :input-props="{ id: `${linkEditorId}-href` }"
+          :status="linkError ? 'error' : undefined"
+          @update:value="linkError = ''"
+        />
+      </div>
+      <div class="tiptap-editor__link-actions">
+        <n-button
+          size="small"
+          attr-type="submit"
+          type="primary"
+          :disabled="!linkText.trim() || !linkHref.trim()"
+        >
+          确定
+        </n-button>
+        <n-button v-if="hasExistingLink" size="small" quaternary @click="removeLink">
+          移除链接
+        </n-button>
+        <n-button size="small" quaternary @click="closeLinkEditor">取消</n-button>
+      </div>
+      <p v-if="linkError" class="tiptap-editor__link-error" role="alert">{{ linkError }}</p>
+    </form>
 
     <p v-if="uploadError" class="tiptap-editor__upload-error" role="alert">{{ uploadError }}</p>
 
@@ -388,6 +498,35 @@ const handleVideoUpload = async (event: Event) => {
     padding: $sp-1 $sp-2;
     border-bottom: 1px solid var(--nb-border);
     background-color: var(--nb-surface-subtle);
+  }
+
+  &__link-editor {
+    @include flex(row, flex-start, flex-end, $sp-2);
+    flex-wrap: wrap;
+    padding: $sp-2;
+    border-bottom: 1px solid var(--nb-border);
+  }
+
+  &__link-field {
+    @include flex(column, flex-start, stretch, $sp-1);
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  &__link-label {
+    font-size: $fs-sm;
+    color: var(--nb-text-secondary);
+  }
+
+  &__link-actions {
+    @include flex(row, flex-start, center, $sp-1);
+  }
+
+  &__link-error {
+    width: 100%;
+    margin: 0;
+    font-size: $fs-sm;
+    color: var(--nb-danger, #d03050);
   }
 
   &__btn {
