@@ -4,9 +4,9 @@ import { NDrawer, NDrawerContent, NIcon, NSpin } from 'naive-ui'
 import { MessageSquare, Plus } from 'lucide-vue-next'
 import { useAiSessionStore } from '@/stores/aiSession'
 import MainNav from '@/components/MainNav.vue'
-import ChatArea from './ChatArea.vue'
-import InputArea from './InputArea.vue'
-import SessionSidebar from './SessionSidebar.vue'
+import ChatArea from './component/ChatArea.vue'
+import InputArea from './component/InputArea.vue'
+import SessionSidebar from './component/SessionSidebar.vue'
 
 const store = useAiSessionStore()
 

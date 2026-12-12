@@ -5,9 +5,9 @@ import { ChevronLeft, RefreshCw } from 'lucide-vue-next'
 import { getKline, getSnapshot, getTrend, isRateLimitError } from '@/api/quote'
 import { errorMessage } from '@/utils/toast'
 import { usePolling } from '@/composables/usePolling'
-import QuoteHeader from './QuoteHeader.vue'
-import TrendChart from './TrendChart.vue'
-import KlineChart from './KlineChart.vue'
+import QuoteHeader from './component/QuoteHeader.vue'
+import TrendChart from './component/TrendChart.vue'
+import KlineChart from './component/KlineChart.vue'
 import type { QuoteKlineVO, QuoteSecType, QuoteSnapshotVO, QuoteTrendVO } from '@/types/quote'
 
 // 标的详情页（docs/quote-frontend-design.md §5.4）

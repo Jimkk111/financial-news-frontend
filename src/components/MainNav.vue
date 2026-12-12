@@ -90,7 +90,7 @@ const navItems = [
     }
 
     &__inner {
-      gap: $sp-1;
+      gap: $sp-3;
     }
 
     &__item {

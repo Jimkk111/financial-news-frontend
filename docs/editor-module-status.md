@@ -49,7 +49,7 @@ src/utils/content/
   blocksToTiptap.ts                         # 块 JSON → TipTap JSON（编辑器回填）
   htmlToBlocks.ts                           # HTML → 块 JSON（旧数据/后端兼容）
   blocksToHtml.ts                           # 块 JSON → 干净 HTML（保存适配旧后端）
-src/components/content/
+src/views/NewsDetail/component/content/
   ArticleContent.vue                        # 渲染入口，按 block.type 分发
   InlineText.vue                            # 内联渲染（render function）
   blocks/

@@ -7,7 +7,7 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: () => import('../views/Home.vue'),
+      component: () => import('../views/Home/index.vue'),
     },
     {
       // 行情 Tab 页（无需登录，PRD 4.1）
@@ -25,51 +25,51 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('../views/Login.vue'),
+      component: () => import('../views/Login/index.vue'),
     },
     {
       path: '/register',
       name: 'register',
-      component: () => import('../views/Register.vue'),
+      component: () => import('../views/Register/index.vue'),
     },
     {
       path: '/forgot-password',
       name: 'forgotPassword',
-      component: () => import('../views/ForgotPassword.vue'),
+      component: () => import('../views/ForgotPassword/index.vue'),
     },
     {
       path: '/news/:id',
       name: 'newsDetail',
-      component: () => import('../views/NewsDetail.vue'),
+      component: () => import('../views/NewsDetail/index.vue'),
     },
     {
       path: '/profile',
       name: 'profile',
-      component: () => import('../views/Profile.vue'),
+      component: () => import('../views/Profile/index.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/profile/info',
       name: 'personalInfo',
-      component: () => import('../views/PersonalInfo.vue'),
+      component: () => import('../views/PersonalInfo/index.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/collection',
       name: 'collection',
-      component: () => import('../views/Collection.vue'),
+      component: () => import('../views/Collection/index.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/history',
       name: 'history',
-      component: () => import('../views/History.vue'),
+      component: () => import('../views/History/index.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/search',
       name: 'searchResults',
-      component: () => import('../views/SearchResults.vue'),
+      component: () => import('../views/SearchResults/index.vue'),
     },
     {
       path: '/ai',
@@ -80,19 +80,19 @@ const router = createRouter({
     {
       path: '/editor',
       name: 'newsEditor',
-      component: () => import('../views/NewsEditor.vue'),
+      component: () => import('../views/NewsEditor/index.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/drafts',
       name: 'drafts',
-      component: () => import('../views/Drafts.vue'),
+      component: () => import('../views/Drafts/index.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/my-published',
       name: 'myPublished',
-      component: () => import('../views/MyPublished.vue'),
+      component: () => import('../views/MyPublished/index.vue'),
       meta: { requiresAuth: true },
     },
   ],
