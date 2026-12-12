@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { NIcon } from 'naive-ui'
-import { X } from 'lucide-vue-next'
+import { ref, computed, onMounted, useId } from 'vue'
+import { NButton, NIcon, NInput } from 'naive-ui'
+import { ChevronDown, ChevronUp, Search, X } from 'lucide-vue-next'
 import { getTags } from '@/api/news'
 import type { Tag } from '@/types'
 
@@ -16,6 +16,10 @@ const emit = defineEmits<{
 }>()
 
 const tags = ref<Tag[]>([])
+const expanded = ref(true)
+const tagListId = useId()
+const search = ref('')
+const searchTerm = computed(() => search.value.trim().toLowerCase())
 
 const loadTags = async () => {
   try {
@@ -36,7 +40,9 @@ const selectedTags = computed<Tag[]>(() => {
 })
 
 const availableTags = computed<Tag[]>(() => {
-  return tags.value.filter((t: Tag) => !props.modelValue.includes(t.id))
+  return tags.value.filter(
+    (tag) => !props.modelValue.includes(tag.id) && tag.name.toLowerCase().includes(searchTerm.value),
+  )
 })
 
 const addTag = (tagId: number) => {
@@ -55,7 +61,13 @@ const removeTag = (tagId: number) => {
     <div class="tag-selector__row">
       <span v-for="tag in selectedTags" :key="tag.id" class="tag-selector__chip is-selected">
         #{{ tag.name }}
-        <button class="tag-selector__chip-remove" title="移除" @click="removeTag(tag.id)">
+        <button
+          type="button"
+          class="tag-selector__chip-remove"
+          :aria-label="`移除标签 ${tag.name}`"
+          title="移除"
+          @click="removeTag(tag.id)"
+        >
           <n-icon :component="X" :size="12" />
         </button>
       </span>
@@ -63,16 +75,52 @@ const removeTag = (tagId: number) => {
       <span v-if="selectedTags.length === 0" class="tag-selector__empty">未选择标签</span>
     </div>
 
-    <div v-if="availableTags.length > 0" class="tag-selector__row">
-      <button
-        v-for="tag in availableTags"
-        :key="tag.id"
-        class="tag-selector__chip"
-        @click="addTag(tag.id)"
+    <template v-if="tags.length > 0">
+      <n-input
+        v-model:value="search"
+        size="small"
+        placeholder="搜索标签"
+        :input-props="{ 'aria-label': '搜索标签' }"
+        clearable
+        @update:value="expanded = true"
       >
-        + {{ tag.name }}
-      </button>
-    </div>
+        <template #prefix>
+          <n-icon :component="Search" />
+        </template>
+      </n-input>
+
+      <div class="tag-selector__panel">
+        <n-button
+          size="small"
+          quaternary
+          :aria-expanded="expanded"
+          :aria-controls="tagListId"
+          @click="expanded = !expanded"
+        >
+          <template #icon>
+            <n-icon :component="expanded ? ChevronUp : ChevronDown" />
+          </template>
+          {{ expanded ? '收起可选标签' : '展开可选标签' }}
+        </n-button>
+
+        <div v-show="expanded" :id="tagListId" class="tag-selector__row">
+          <template v-if="availableTags.length > 0">
+            <button
+              v-for="tag in availableTags"
+              :key="tag.id"
+              type="button"
+              class="tag-selector__chip"
+              @click="addTag(tag.id)"
+            >
+              + {{ tag.name }}
+            </button>
+          </template>
+          <span v-else class="tag-selector__empty" role="status">
+            {{ searchTerm ? '没有匹配的标签' : '暂无可选标签' }}
+          </span>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -81,7 +129,13 @@ const removeTag = (tagId: number) => {
 @use '../../../styles/mixins' as *;
 
 .tag-selector {
-  @include flex(column, flex-start, flex-start, $sp-2);
+  @include flex(column, flex-start, stretch, $sp-2);
+
+  &__panel {
+    @include card;
+    @include flex(column, flex-start, flex-start, $sp-2);
+    padding: $sp-3;
+  }
 
   &__row {
     @include flex(row, flex-start, center, $sp-2);
