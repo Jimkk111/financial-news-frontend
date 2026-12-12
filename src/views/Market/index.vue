@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, onMounted, ref } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
-import { Header, BottomNav } from '@/components'
+import { Header, MainNav } from '@/components'
 import MarketTabs from './MarketTabs.vue'
 import IndexCards from './IndexCards.vue'
 import StockList from './StockList.vue'
@@ -70,20 +70,11 @@ const handleUserClick = () => {
     router.push('/profile/info')
   }
 }
-
-const handleTabChange = (tab: string) => {
-  if (tab === 'ai' && !authStore.isAuthenticated) {
-    router.push('/login')
-  } else {
-    const routePath = tab === 'home' ? '/' : `/${tab}`
-    router.push(routePath)
-  }
-}
 </script>
 
 <template>
   <div class="nb-page">
-    <Header :avatar="authStore.user?.avatar || null" @user-click="handleUserClick" />
+    <Header active-tab="market" :avatar="authStore.user?.avatar || null" @user-click="handleUserClick" />
 
     <main class="nb-page-body nb-page-body--with-nav">
       <QuoteSearch />
@@ -119,7 +110,7 @@ const handleTabChange = (tab: string) => {
       </template>
     </main>
 
-    <BottomNav active-tab="market" @tab-change="handleTabChange" />
+    <MainNav active-tab="market" />
   </div>
 </template>
 

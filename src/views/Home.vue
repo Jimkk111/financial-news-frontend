@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onActivated, onDeactivated, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Header, BottomNav, NewsList, SearchBar, CategoryTabs,BackToTop } from '@/components'
+import { Header, MainNav, NewsList, SearchBar, CategoryTabs, BackToTop } from '@/components'
 import { useAuthStore } from '@/stores/auth'
 import { useNewsCategoryStore } from '@/stores/newsCategory'
 
@@ -29,16 +29,6 @@ const handleUserClick = () => {
   }
 }
 
-// 切换到AI页面需要鉴权
-const handleTabChange = (tab: string) => {
-  if (tab === 'ai' && !authStore.isAuthenticated) {
-    router.push('/login')
-  } else {
-    const routePath = tab === 'home' ? '/' : `/${tab}`
-    router.push(routePath)
-  }
-}
-
 // ---------- 列表区域左右滑动切换分类（移动端手势） ----------
 const SWIPE_THRESHOLD = 60    // 最小水平位移（px），低于视为点击/误触
 const DIRECTION_RATIO = 1.5   // 方向锁：|Δx| 需超过 |Δy| 的倍数，避免竖向滚动列表时误触发
@@ -51,7 +41,7 @@ let startY = 0
 let gestureArmed = false
 
 function onTouchStart(e: TouchEvent) {
-  if ((e.target as HTMLElement).closest('.nb-tabs, .home__search')) {
+  if ((e.target as HTMLElement).closest('.home__filters')) {
     gestureArmed = false
     return
   }
@@ -85,20 +75,22 @@ onDeactivated(() => {
 </script>
 
 <template>
-  <div class="nb-page">
-    <Header :avatar="authStore.user?.avatar || null" @user-click="handleUserClick" />
+  <div class="nb-page home">
+    <Header active-tab="home" :avatar="authStore.user?.avatar || null" @user-click="handleUserClick" />
 
     <main ref="mainRef" class="nb-page-body nb-page-body--with-nav home__main">
-      <div class="home__search">
-        <SearchBar @search="handleSearch" />
+      <div class="home__filters">
+        <div class="home__search">
+          <SearchBar @search="handleSearch" />
+        </div>
+        <CategoryTabs />
       </div>
-      <CategoryTabs />
       <NewsList :category-id="categoryStore.activeCategoryId" @news-click="handleNewsClick" />
     </main>
 
-    <BackToTop />
+    <BackToTop class="home__back-to-top" />
 
-    <BottomNav active-tab="home" @tab-change="handleTabChange" />
+    <MainNav active-tab="home" />
   </div>
 </template>
 
@@ -106,6 +98,13 @@ onDeactivated(() => {
 @use '../styles/variables' as *;
 
 .home {
+  &__filters {
+    position: sticky;
+    top: $header-height;
+    z-index: $z-sticky;
+    background-color: var(--nb-bg);
+  }
+
   &__search {
     padding: $sp-4 $sp-4 $sp-3;
   }
@@ -113,6 +112,14 @@ onDeactivated(() => {
   // 撑满视口，保证空分类/短列表时下方空白区域也在手势监听范围内
   &__main {
     min-height: 100dvh;
+  }
+
+  @media (width > #{$layout-width}) {
+    .home__back-to-top {
+      bottom: $sp-4;
+      right: calc((100% - #{$layout-width}) / 2 + #{$sp-4});
+      transform: none;
+    }
   }
 }
 </style>

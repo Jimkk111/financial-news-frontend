@@ -14,13 +14,19 @@ const handleCategoryClick = (categoryId: number | null) => {
   store.switchTo(categoryId)
 }
 
-// 切换分类后让高亮 tab 滚到可视区中间（分类多时 tab 条自身横向滚动）。
-// block: 'nearest' 必须保留，否则可能带动整页竖滚
+// 分类超出可视区时，只横向滚动分类容器。
 watch(() => store.activeCategoryId, async () => {
   await nextTick()
-  scrollerRef.value
-    ?.querySelector('.nb-tabs__item.is-active')
-    ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+  const scroller = scrollerRef.value
+  if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return
+
+  const activeTab = scroller.querySelector<HTMLElement>('.nb-tabs__item.is-active')
+  if (!activeTab) return
+
+  scroller.scrollTo({
+    left: activeTab.offsetLeft + (activeTab.offsetWidth - scroller.clientWidth) / 2,
+    behavior: 'smooth',
+  })
 })
 </script>
 
@@ -48,11 +54,16 @@ watch(() => store.activeCategoryId, async () => {
   border-bottom: 1px solid var(--nb-border);
 
   &__scroller {
+    position: relative;
     display: flex;
     gap: $sp-1;
     padding: $sp-2 $sp-4;
     overflow-x: auto;
-    @include hide-scrollbar;
+    scrollbar-width: thin;
+
+    @media (width <= #{$layout-width}) {
+      @include hide-scrollbar;
+    }
   }
 
   &__item {

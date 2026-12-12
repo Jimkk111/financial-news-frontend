@@ -1,5 +1,5 @@
 export { default as Header } from './Header.vue'
-export { default as BottomNav } from './BottomNav.vue'
+export { default as MainNav } from './MainNav.vue'
 export { default as NewsList } from './NewsList.vue'
 export { default as NewsListSkeleton } from './NewsListSkeleton.vue'
 export { default as NewsItem } from './NewsItem.vue'

@@ -17,6 +17,7 @@
 }
 
 html {
+  --nb-bottom-nav-height: #{$bottom-nav-height};
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -24,6 +25,10 @@ html {
   overflow-x: clip;
   // 禁止横向过度滚动被浏览器链成前进/后退导航手势
   overscroll-behavior-x: none;
+
+  @media (width > #{$layout-width}) {
+    --nb-bottom-nav-height: 0px;
+  }
 }
 
 body {
@@ -36,6 +41,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color $dur-base $ease, color $dur-base $ease;
+}
+
+#app {
+  max-width: $layout-width;
+  margin-inline: auto;
 }
 
 img,

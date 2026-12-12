@@ -12,7 +12,8 @@ import {
   Send,
   User,
 } from 'lucide-vue-next'
-import BottomNav from '@/components/BottomNav.vue'
+import Header from '@/components/Header.vue'
+import MainNav from '@/components/MainNav.vue'
 import Avatar from '@/components/Avatar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { crawlNews } from '@/api/crawler'
@@ -53,11 +54,6 @@ const handleLogout = () => {
   router.push('/login')
 }
 
-const handleTabChange = (tab: string) => {
-  const routePath = tab === 'home' ? '/' : `/${tab}`
-  router.push(routePath)
-}
-
 const openCrawlDialog = () => {
   crawlInstruction.value = ''
   crawlResult.value = null
@@ -89,6 +85,12 @@ const handleCrawl = async () => {
 
 <template>
   <div v-if="username" class="nb-page profile">
+    <Header
+      class="profile__header"
+      active-tab="profile"
+      :avatar="avatar"
+      @user-click="router.push('/profile/info')"
+    />
     <header class="profile__hero">
       <div class="profile__hero-inner">
         <button
@@ -187,7 +189,7 @@ const handleCrawl = async () => {
       </div>
     </n-modal>
 
-    <BottomNav active-tab="profile" @tab-change="handleTabChange" />
+    <MainNav active-tab="profile" />
   </div>
 </template>
 
@@ -198,7 +200,19 @@ const handleCrawl = async () => {
 .profile {
   background-color: var(--nb-bg-subtle);
   min-height: 100vh;
-  padding-bottom: $bottom-nav-height;
+  padding-bottom: var(--nb-bottom-nav-height);
+
+  &__header {
+    display: none;
+  }
+
+  @media (width > #{$layout-width}) {
+    padding-top: $header-height;
+
+    &__header {
+      display: block;
+    }
+  }
 
   &__hero {
     background-color: var(--nb-surface);

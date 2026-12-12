@@ -49,7 +49,7 @@
 
 // 主内容区（避开底部导航）
 .nb-page-body--with-nav {
-  padding-bottom: $bottom-nav-height;
+  padding-bottom: var(--nb-bottom-nav-height);
 }
 
 // ---------- 二级页头（返回 + 标题 + 右侧插槽） ----------
@@ -62,7 +62,6 @@
   height: $header-height;
   display: flex;
   align-items: center;
-  padding: 0 $sp-3;
   background-color: var(--nb-surface);
   border-bottom: 1px solid var(--nb-border);
 }
@@ -70,6 +69,7 @@
 .nb-page-header__inner {
   width: 100%;
   margin: 0 auto;
+  padding-inline: $sp-3;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -80,7 +80,7 @@
   }
 
   &--wide {
-    max-width: 900px;
+    max-width: $layout-width;
   }
 }
 
@@ -96,6 +96,26 @@
 .nb-page-header__side {
   @include flex(row, flex-end, center, $sp-1);
   min-width: 30px;
+}
+
+.nb-header-with-nav__start {
+  display: contents;
+}
+
+@media (width > #{$layout-width}) {
+  .nb-header-with-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    max-width: $layout-width;
+  }
+
+  .nb-header-with-nav__start {
+    @include flex(row, flex-start, center, $sp-2);
+  }
+
+  .nb-header-with-nav__end {
+    justify-self: end;
+  }
 }
 
 // ---------- 卡片 ----------

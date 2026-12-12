@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { NDrawer, NDrawerContent, NIcon, NSpin } from 'naive-ui'
 import { MessageSquare, Plus } from 'lucide-vue-next'
 import { useAiSessionStore } from '@/stores/aiSession'
-import BottomNav from '@/components/BottomNav.vue'
+import MainNav from '@/components/MainNav.vue'
 import ChatArea from './ChatArea.vue'
 import InputArea from './InputArea.vue'
 import SessionSidebar from './SessionSidebar.vue'
 
-const router = useRouter()
 const store = useAiSessionStore()
 
 const sidebarOpen = computed({
@@ -19,11 +17,6 @@ const sidebarOpen = computed({
     else store.closeSidebar()
   },
 })
-
-const handleTabChange = (tab: string) => {
-  const routePath = tab === 'home' ? '/' : `/${tab}`
-  router.push(routePath)
-}
 
 function handleSend(content: string) {
   store.sendMessage(content)
@@ -52,18 +45,21 @@ onUnmounted(() => {
 <template>
   <div class="ai">
     <header class="ai__header">
-      <div class="ai__header-inner">
-        <button class="nb-icon-btn ai__header-btn" title="历史会话" @click="store.toggleSidebar">
-          <n-icon :component="MessageSquare" :size="18" />
-        </button>
+      <div class="nb-page-header__inner nb-header-with-nav ai__header-inner">
+        <div class="nb-header-with-nav__start">
+          <button class="nb-icon-btn ai__header-btn" title="历史会话" @click="store.toggleSidebar">
+            <n-icon :component="MessageSquare" :size="18" />
+          </button>
 
-        <div class="ai__brand">
-          <span class="ai__brand-dot" />
-          <span class="ai__brand-text">AI 助手</span>
+          <div class="ai__brand">
+            <span class="ai__brand-dot" />
+            <span class="ai__brand-text">AI 助手</span>
+          </div>
         </div>
 
+        <MainNav active-tab="ai" placement="header" />
         <button
-          class="nb-icon-btn ai__header-btn"
+          class="nb-icon-btn ai__header-btn nb-header-with-nav__end"
           title="新建会话"
           :disabled="store.isLoading"
           @click="handleNewConversation"
@@ -91,7 +87,7 @@ onUnmounted(() => {
       />
     </div>
 
-    <BottomNav active-tab="ai" @tab-change="handleTabChange" />
+    <MainNav active-tab="ai" />
 
     <n-drawer v-model:show="sidebarOpen" placement="left" :width="300" :auto-focus="false">
       <n-drawer-content title="历史会话" closable body-content-style="padding: 0">
@@ -123,11 +119,7 @@ onUnmounted(() => {
   }
 
   &__header-inner {
-    max-width: 720px;
     height: 100%;
-    margin: 0 auto;
-    padding: 0 $sp-3;
-    @include flex(row, space-between, center);
   }
 
   &__header-btn {
@@ -155,14 +147,15 @@ onUnmounted(() => {
     flex: 1;
     min-height: 0;
     padding-top: $header-height;
-    padding-bottom: calc(#{$bottom-nav-height} + 120px);
+    padding-bottom: calc(var(--nb-bottom-nav-height) + 120px);
   }
 
   &__input {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: $bottom-nav-height;
+    inset-inline: 0;
+    bottom: var(--nb-bottom-nav-height);
+    max-width: $layout-width;
+    margin-inline: auto;
     z-index: $z-sticky;
     background-color: var(--nb-bg);
   }

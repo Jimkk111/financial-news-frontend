@@ -120,10 +120,12 @@ function goBack() {
 <template>
   <div class="quote-detail">
     <header class="quote-detail__topbar">
-      <button class="quote-detail__back" aria-label="返回" @click="goBack">
-        <ChevronLeft :size="20" />
-      </button>
-      <span class="quote-detail__topbar-title">{{ snapshot?.name || symbol }}</span>
+      <div class="quote-detail__topbar-inner">
+        <button class="quote-detail__back" aria-label="返回" @click="goBack">
+          <ChevronLeft :size="20" />
+        </button>
+        <span class="quote-detail__topbar-title">{{ snapshot?.name || symbol }}</span>
+      </div>
     </header>
 
     <div v-if="delayed" class="quote-detail__delayed">行情数据延迟，仅供参考</div>
@@ -201,22 +203,30 @@ function goBack() {
 @use '../../styles/variables' as *;
 @use '../../styles/mixins' as *;
 
+$quote-header-height: 48px;
+
 .quote-detail {
   min-height: 100dvh;
+  padding-top: $quote-header-height;
   background: var(--nb-bg);
 }
 
 .quote-detail__topbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  inset-inline: 0;
   z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: $sp-2;
-  height: 48px;
-  padding: 0 $sp-3;
+  height: $quote-header-height;
   background: var(--nb-surface);
   border-bottom: 1px solid var(--nb-border);
+}
+
+.quote-detail__topbar-inner {
+  @include flex(row, flex-start, center, $sp-2);
+  max-width: $layout-width;
+  height: 100%;
+  margin-inline: auto;
+  padding-inline: $sp-3;
 }
 
 .quote-detail__back {

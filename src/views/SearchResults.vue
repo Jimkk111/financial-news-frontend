@@ -5,7 +5,7 @@ import { NEmpty, NIcon, NSpin } from 'naive-ui'
 import { ArrowLeft, FileText } from 'lucide-vue-next'
 import { searchNews } from '@/api/news'
 import { formatTime } from '@/utils/format'
-import BottomNav from '@/components/BottomNav.vue'
+import MainNav from '@/components/MainNav.vue'
 import NewsItem from '@/components/NewsItem.vue'
 import type { NewsItem as NewsItemType } from '@/types'
 
@@ -49,22 +49,20 @@ const handleNewsClick = (id: number) => {
   router.push(`/news/${id}`)
 }
 
-const handleTabChange = (tab: string) => {
-  const routePath = tab === 'home' ? '/' : `/${tab}`
-  router.push(routePath)
-}
-
 onMounted(performSearch)
 </script>
 
 <template>
   <div class="nb-page search">
     <header class="nb-page-header">
-      <div class="nb-page-header__inner nb-page-header__inner--narrow">
-        <button class="nb-icon-btn" title="返回" @click="handleBack">
-          <n-icon :component="ArrowLeft" :size="18" />
-        </button>
-        <span class="nb-page-header__title">搜索结果</span>
+      <div class="nb-page-header__inner nb-page-header__inner--narrow nb-header-with-nav">
+        <div class="nb-header-with-nav__start">
+          <button class="nb-icon-btn" title="返回" @click="handleBack">
+            <n-icon :component="ArrowLeft" :size="18" />
+          </button>
+          <span class="nb-page-header__title search__title">搜索结果</span>
+        </div>
+        <MainNav active-tab="home" placement="header" />
         <div class="nb-page-header__side"></div>
       </div>
     </header>
@@ -112,7 +110,7 @@ onMounted(performSearch)
       </div>
     </main>
 
-    <BottomNav active-tab="home" @tab-change="handleTabChange" />
+    <MainNav active-tab="home" />
   </div>
 </template>
 
@@ -126,6 +124,16 @@ onMounted(performSearch)
   &__body {
     max-width: 720px;
     margin: 0 auto;
+  }
+
+  @media (width > #{$layout-width}) {
+    &__title {
+      flex: initial;
+    }
+
+    &__body {
+      max-width: $layout-width;
+    }
   }
 
   &__summary {
