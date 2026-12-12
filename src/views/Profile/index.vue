@@ -33,6 +33,7 @@ const menuItems = [
 ]
 
 // 爬取新闻相关状态
+const showCrawlEntry = false
 const showCrawlDialog = ref(false)
 const crawlInstruction = ref('')
 const crawlLoading = ref(false)
@@ -127,16 +128,18 @@ const handleCrawl = async () => {
         </button>
       </div>
 
-      <h3 class="nb-section-title profile__group-title">工具</h3>
-      <div class="nb-card profile__group">
-        <button class="profile__row" @click="openCrawlDialog">
-          <span class="profile__row-left">
-            <n-icon :component="Globe" :size="20" />
-            <span class="profile__row-label">爬取新闻</span>
-          </span>
-          <n-icon :component="ChevronRight" :size="18" />
-        </button>
-      </div>
+      <template v-if="showCrawlEntry">
+        <h3 class="nb-section-title profile__group-title">工具</h3>
+        <div class="nb-card profile__group">
+          <button class="profile__row" @click="openCrawlDialog">
+            <span class="profile__row-left">
+              <n-icon :component="Globe" :size="20" />
+              <span class="profile__row-label">爬取新闻</span>
+            </span>
+            <n-icon :component="ChevronRight" :size="18" />
+          </button>
+        </div>
+      </template>
 
       <div class="profile__version">
         <p>财经快讯 v1.0.0</p>
@@ -144,6 +147,7 @@ const handleCrawl = async () => {
     </main>
 
     <n-modal
+      v-if="showCrawlEntry"
       v-model:show="showCrawlDialog"
       preset="card"
       title="爬取新闻"
