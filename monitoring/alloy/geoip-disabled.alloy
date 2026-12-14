@@ -1,0 +1,7 @@
+declare "enrich" {
+  argument "downstream" {}
+
+  export "receiver" {
+    value = argument.downstream.value
+  }
+}

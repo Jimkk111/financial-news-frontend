@@ -1,0 +1,62 @@
+import.file "geoip" {
+  filename = file.path_join("/etc/alloy", sys.env("MONITORING_GEOIP_MODULE"))
+}
+
+loki.source.file "nginx" {
+  targets    = [{ __path__ = "/var/log/nginx/access.log", job = "nginx" }]
+  forward_to = [loki.process.nginx.receiver]
+}
+
+loki.process "nginx" {
+  forward_to = [geoip.enrich.country.receiver]
+
+  // 升级后当前文件可能仍有旧格式日志，仅接收新的 JSON 行。
+  stage.drop {
+    expression = "^[^{]"
+  }
+
+  stage.json {
+    expressions = {
+      time   = "",
+      scope  = "",
+      status = "",
+      probe  = "",
+    }
+    drop_malformed = true
+  }
+
+  stage.timestamp {
+    source            = "time"
+    format            = "RFC3339"
+    action_on_failure = "skip"
+  }
+
+  stage.labels {
+    values = {
+      scope  = "",
+      status = "",
+      probe  = "",
+    }
+  }
+
+  stage.metrics {
+    metric.counter {
+      name              = "http_requests_total"
+      prefix            = "financial_news_"
+      description       = "Nginx access log requests"
+      match_all         = true
+      action            = "inc"
+      max_idle_duration = "30m"
+    }
+  }
+}
+
+geoip.enrich "country" {
+  downstream = loki.write.local.receiver
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -1,0 +1,81 @@
+name: financial-news-monitoring
+
+services:
+  grafana:
+    image: grafana/grafana:13.4.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MONITORING_GRAFANA_PORT:-3101}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${MONITORING_GRAFANA_ADMIN_PASSWORD:?Set MONITORING_GRAFANA_ADMIN_PASSWORD in .env.monitoring.local}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: [-config.file=/etc/loki/monitoring.yml]
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/monitoring.yml:ro
+      - loki-data:/loki
+
+  alloy:
+    image: grafana/alloy:v1.22.1
+    restart: unless-stopped
+    # Nginx 用 0750 目录和 0640 文件轮转日志，采集器需要跨 UID 读权限。
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt: [no-new-privileges:true]
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      MONITORING_GEOIP_MODULE: ${MONITORING_GEOIP_MODULE:-geoip-disabled.alloy}
+    volumes:
+      - ./monitoring/alloy:/etc/alloy:ro
+      - ./logs/nginx:/var/log/nginx:ro
+      - ./logs/geoip:/geoip:ro
+      - alloy-data:/var/lib/alloy/data
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/monitoring/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    extra_hosts:
+      - "monitoring-host:${MONITORING_NODE_EXPORTER_HOST:-172.17.0.1}"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus/monitoring:ro
+      - prometheus-data:/prometheus
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${MONITORING_NODE_EXPORTER_HOST:-172.17.0.1}:9100
+    volumes:
+      - /:/host:ro,rslave
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    restart: unless-stopped
+    command: [--config.file=/etc/blackbox_exporter/monitoring.yml]
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/monitoring.yml:ro
+
+volumes:
+  grafana-data:
+  loki-data:
+  alloy-data:
+  prometheus-data:

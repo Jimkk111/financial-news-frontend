@@ -1,0 +1,11 @@
+- targets:
+    - https://fsnews.mojodev.cn/
+  labels:
+    service: homepage
+    module: https_homepage
+
+- targets:
+    - https://fsnews.mojodev.cn/api/news/categories
+  labels:
+    service: news-api
+    module: https_api

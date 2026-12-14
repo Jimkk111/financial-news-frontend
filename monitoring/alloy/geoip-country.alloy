@@ -1,0 +1,25 @@
+declare "enrich" {
+  argument "downstream" {}
+
+  loki.process "country" {
+    forward_to = [argument.downstream.value]
+
+    stage.json {
+      expressions = { client_ip = "" }
+    }
+
+    stage.geoip {
+      db      = "/geoip/GeoLite2-Country.mmdb"
+      source  = "client_ip"
+      db_type = "country"
+    }
+
+    stage.labels {
+      values = { geoip_country_name = "" }
+    }
+  }
+
+  export "receiver" {
+    value = loki.process.country.receiver
+  }
+}

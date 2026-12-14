@@ -38,6 +38,9 @@ coverage
 # Docker
 Dockerfile*
 docker-compose*
+compose.monitoring.yml
+monitoring/
+.env.monitoring.example
 .dockerignore
 
 # 系统文件

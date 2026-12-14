@@ -38,6 +38,10 @@ pnpm type-check  # 类型检查
 pnpm test        # 单元测试
 ```
 
+## 应用监控
+
+在 Linux 部署机上用独立的 Docker Compose 启动 Grafana，查看请求量、来源 IP、站点可用性及宿主机负载。见 [监控部署说明](docs/monitoring.md)。
+
 ## 许可证
 
 本项目采用 [MIT License](LICENSE)。

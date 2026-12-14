@@ -1,0 +1,37 @@
+groups:
+  - name: financial-news
+    rules:
+      - alert: FinancialNewsProbeFailed
+        expr: (probe_success{job="https"} == 0) or (up{job="https"} == 0)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.service }} 的 HTTPS 探测连续失败'
+
+      - alert: FinancialNewsHostMetricsUnavailable
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: '宿主机指标连续 2 分钟采集失败'
+
+      - alert: FinancialNewsHighApiErrorRate
+        expr: >-
+          sum(increase(financial_news_http_requests_total{job="alloy",scope="api",probe="0",status=~"5.."}[5m]))
+          / sum(increase(financial_news_http_requests_total{job="alloy",scope="api",probe="0"}[5m])) > 0.05
+          and sum(increase(financial_news_http_requests_total{job="alloy",scope="api",probe="0"}[5m])) >= 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'API 5xx 错误率持续超过 5%'
+
+      - alert: FinancialNewsRootDiskLow
+        expr: node_filesystem_avail_bytes{job="node",mountpoint="/"} / node_filesystem_size_bytes{job="node",mountpoint="/"} < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '宿主机根分区可用空间低于 15%'
